@@ -1,0 +1,119 @@
+/* Colours are the film's own: warm sunlight for text and light, orange from the edge of the sunrise. */
+:root {
+  color-scheme: dark;
+  --sun: #fff3de;
+  --text: #efe9dd;
+  --soft: #c3beb3;
+  --rim: #ffa35c;
+  --night: #07080d;
+  --pad: clamp(18px, 4.2vw, 56px);
+  --face: "Jost", "Futura", "Avenir Next", "Century Gothic", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: #000; }
+body { font: 400 17px/1.5 var(--face); color: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--rim); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#view:active { cursor: grabbing; }
+.idle, .idle #view { cursor: none; }
+
+/* ---- title ------------------------------------------------------------- */
+#cover {
+  position: fixed; inset: auto 0 0; padding: 12vh var(--pad) max(calc(var(--pad) * .9), env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgb(4 5 9 / .82), rgb(4 5 9 / .55) 55%, transparent);
+  transition: opacity .8s, visibility 0s;
+}
+body:not(.poster) #cover { opacity: 0; visibility: hidden; transition: opacity .8s, visibility 0s .8s; pointer-events: none; }
+h1 { font-weight: 300; font-size: clamp(50px, 10.4vw, 148px); line-height: .95; letter-spacing: -.028em; margin: 0 0 .22em -.045em; color: var(--sun); text-wrap: balance; }
+.lede { font-size: clamp(18px, 1.7vw, 23px); line-height: 1.42; max-width: 31em; margin: 0 0 1.5em; text-wrap: pretty; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; }
+.primary { position: relative; overflow: hidden; min-height: 52px; min-width: 156px; padding: 0 30px; border-radius: 26px; font-weight: 500; font-size: 18px; background: var(--sun); color: #17130c; transition: background .2s; font-variant-numeric: tabular-nums; }
+.primary:hover { background: #fff; }
+.primary .label { position: relative; }
+.primary[disabled] { background: rgb(255 243 222 / .16); color: var(--sun); cursor: default; }
+.primary .fill { position: absolute; inset: 0; background: rgb(255 243 222 / .20); transform-origin: 0 50%; transform: scaleX(0); transition: transform .35s; }
+.primary:not([disabled]) .fill { display: none; }
+.plain { min-height: 44px; font-size: 18px; text-decoration: underline; text-decoration-color: rgb(239 233 221 / .35); text-underline-offset: 5px; text-decoration-thickness: 1px; }
+.plain:hover { text-decoration-color: var(--rim); color: var(--sun); }
+.plain[disabled] { opacity: .5; cursor: default; }
+.hint { margin: 1.3em 0 0; font-size: 16px; color: var(--soft); max-width: 40em; }
+.hint:empty { display: none; }
+
+/* ---- captions ---------------------------------------------------------- */
+#caption {
+  position: fixed; left: var(--pad); right: var(--pad); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 132px); margin: 0; max-width: 33em;
+  font-size: clamp(19px, 1.95vw, 28px); line-height: 1.36; font-weight: 400; color: #fff; pointer-events: none; opacity: 0; text-wrap: pretty;
+  text-shadow: 0 0 2px rgb(0 0 0 / .55), 0 1px 14px rgb(0 0 0 / .75), 0 0 44px rgb(0 0 0 / .6);
+}
+/* a soft shadow behind the words, for the shots that fill the frame with light */
+#caption::before { content: ""; position: absolute; inset: -110px -180px -90px -200px; z-index: -1; background: radial-gradient(closest-side, rgb(6 5 10 / .56), rgb(6 5 10 / .50) 25%, rgb(6 5 10 / .34) 50%, rgb(6 5 10 / .14) 74%, rgb(6 5 10 / .04) 90%, transparent); }
+#caption .place { display: block; font-weight: 500; font-size: .74em; color: #ffd9b3; margin-bottom: .18em; }
+#caption .place:empty { display: none; }
+.poster #caption { visibility: hidden; }
+
+/* ---- controls ---------------------------------------------------------- */
+#controls {
+  position: fixed; inset: auto 0 0; padding: 56px var(--pad) max(16px, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgb(0 0 0 / .62), rgb(0 0 0 / .34) 60%, transparent);
+  transition: opacity .45s, visibility 0s; pointer-events: none;
+}
+#controls > * { pointer-events: auto; }
+.poster #controls, .idle #controls { opacity: 0; visibility: hidden; transition: opacity .7s, visibility 0s .7s; }
+.idle #controls:has(:focus-visible) { opacity: 1; visibility: visible; }
+#track { position: relative; height: 58px; cursor: pointer; touch-action: none; border-radius: 4px; }
+#track svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#track path { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+#track .rest { stroke: rgb(255 255 255 / .36); }
+#track .done { stroke: var(--sun); stroke-width: 2.2; }
+#track .dot, #track .here { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+#track .dot::before { content: ""; position: absolute; width: 11px; height: 11px; margin: -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 3px rgb(255 214 160 / .85), 0 0 34px 9px rgb(255 163 92 / .45); }
+#track:focus-visible { outline: none; }
+#track:focus-visible .dot::after { content: ""; position: absolute; width: 27px; height: 27px; margin: -13.5px; border-radius: 50%; border: 2px solid var(--rim); }
+#track .here::before { content: ""; position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; border: 1.5px solid #fff; opacity: 0; }
+#track.over .here::before { opacity: 1; }
+#track .tip { position: absolute; bottom: 100%; left: 0; margin-bottom: 4px; white-space: nowrap; font-size: 16px; color: #fff; opacity: 0; transition: opacity .15s; pointer-events: none; text-shadow: 0 1px 8px #000, 0 0 2px #000; }
+#track.over .tip { opacity: 1; }
+.row { display: flex; align-items: center; gap: 6px; margin: 4px -10px 0; }
+.icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; flex: none; }
+.icon:hover { background: rgb(255 255 255 / .14); }
+.icon svg { width: 26px; height: 26px; fill: currentColor; }
+.icon .line { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.playing .i-play, body:not(.playing) .i-pause { display: none; }
+[aria-pressed="true"] .i-off, [aria-pressed="false"] .i-on { display: none; }
+#words[aria-pressed="false"] { opacity: .5; }
+.width { flex: 1; min-width: 0; margin: 0 8px; font-size: 16px; color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.width .v { color: #fff; }
+
+/* ---- notes ------------------------------------------------------------- */
+#notes { width: min(620px, calc(100vw - 32px)); max-height: min(760px, calc(100dvh - 32px)); overflow: auto; border: 0; border-radius: 14px; padding: clamp(22px, 4vw, 40px); background: #14141a; color: var(--text); }
+#notes { scrollbar-color: #5a5750 transparent; }
+#notes h2:focus { outline: none; }
+#notes::backdrop { background: rgb(0 0 0 / .6); }
+#notes h2 { font-weight: 300; font-size: 38px; line-height: 1.1; letter-spacing: -.015em; margin: 0 0 .6em; color: var(--sun); }
+#notes h3 { font-weight: 500; font-size: 18px; margin: 1.2em 0 .15em; color: #ffd9b3; }
+#notes p { margin: 0; font-size: 17px; }
+#notes form { margin-top: 28px; }
+
+@media (max-width: 620px) {
+  .width .k { display: none; }
+  .row { gap: 2px; }
+  #track { height: 50px; }
+  #caption { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 126px); }
+  .actions { gap: 4px 24px; }
+  .actions .primary { width: 100%; margin-bottom: 6px; }
+}
+@media (max-height: 520px) {
+  h1 { font-size: clamp(40px, 15vh, 76px); }
+  .lede { margin-bottom: .9em; font-size: 17px; }
+  .hint { display: none; }
+  #cover { padding-top: 6vh; }
+  #track { height: 38px; }
+  #controls { padding-top: 24px; padding-bottom: 6px; }
+  #caption { bottom: 104px; font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: .01s !important; }
+}

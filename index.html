@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Point of light</title>
+<meta name="claude:search" content="A six-minute animated film about the universe, drawn live with WebGL and set to an original synthesised score. It travels in one take from an Earth sunrise past the Sun, Jupiter and Saturn, through a nebula, a supernova, the Milky Way, colliding galaxies, merging black holes and a supermassive black hole, to the Big Bang, the cosmic web and the edge of the observable universe.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="css/page.css">
+</head>
+<body class="poster loading">
+<canvas id="view" aria-label="The film. Drag to look around."></canvas>
+
+<p id="caption" aria-live="polite"><span class="place"></span><span class="line"></span></p>
+
+<main id="cover">
+  <h1>Point of light</h1>
+  <p class="lede">From one sunrise to the edge of everything, and back. A six-minute film, drawn live on your graphics card.</p>
+  <div class="actions">
+    <button id="begin" class="primary" type="button" disabled><span class="fill"></span><span class="label">Preparing</span></button>
+    <button id="silent" class="plain" type="button" disabled>Begin without sound</button>
+    <button id="about" class="plain" type="button">What is real</button>
+  </div>
+  <p id="hint" class="hint">While it plays, drag to look around.</p>
+</main>
+
+<div id="controls" role="group" aria-label="Film controls">
+  <div id="track" role="slider" tabindex="0" aria-label="Position in the film" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0">
+    <svg aria-hidden="true" preserveAspectRatio="none"><path class="rest"/><path class="done"/></svg>
+    <span class="here"></span><span class="dot"></span><span class="tip"></span>
+  </div>
+  <div class="row">
+    <button id="play" class="icon" type="button" aria-label="Pause">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.2v13.6L19 12z"/><path class="i-pause" d="M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z"/></svg></button>
+    <p class="width"><span class="k">Width of view</span> <span id="width" class="v"></span></p>
+    <button id="words" class="icon" type="button" aria-label="Captions" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M4 6.5h16v11H4zM7 14.5h6M15 14.5h2M7 11.5h3M12 11.5h5"/></svg></button>
+    <button id="sound" class="icon" type="button" aria-label="Sound" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.8v12.4L7.5 14.5H4z"/><path class="line i-on" d="M15 9.2a4 4 0 0 1 0 5.6M17.4 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="line i-off" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></button>
+    <button id="full" class="icon" type="button" aria-label="Full screen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15"/></svg></button>
+  </div>
+</div>
+
+<dialog id="notes" aria-labelledby="notes-title">
+  <h2 id="notes-title" tabindex="-1" autofocus>What is real</h2>
+  <h3>Computed</h3>
+  <p>The black hole's light follows Einstein's equations: every pixel is a ray traced through curved space. The cosmic web is a gravity simulation of two million particles in a box 670 million light-years wide. The galaxy collision is a smaller simulation of 130,000 stars. Its orbit was chosen for the picture and is not a forecast.</p>
+  <h3>Photographed</h3>
+  <p>Earth by day, Earth by night, its clouds and the Moon come from NASA imagery.</p>
+  <h3>Arranged</h3>
+  <p>Planet sizes and distances are squeezed in the solar system shot. The nebula is invented. The pulsar turns far slower than most real ones. The sheet around the two black holes is a drawing of something that has no surface. Space carries no sound, so all of it is music, except that the rising note of the merging black holes follows their orbit.</p>
+  <h3>Unknown</h3>
+  <p>What is inside a black hole, what came before the beginning and what lies past the edge we can see. The film guesses. So does everyone.</p>
+  <form method="dialog"><button class="primary">Close</button></form>
+</dialog>
+
+<audio id="score" src="assets/score.mp3" preload="auto"></audio>
+
+<script src="js/timeline.js"></script>
+<script src="js/script.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/film.js"></script>
+<script src="js/scenes/earth.js"></script>
+<script src="js/scenes/eclipse.js"></script>
+<script src="js/scenes/sun.js"></script>
+<script src="js/scenes/jupiter.js"></script>
+<script src="js/scenes/saturn.js"></script>
+<script src="js/scenes/helix.js"></script>
+<script src="js/scenes/nebula.js"></script>
+<script src="js/scenes/nova.js"></script>
+<script src="js/scenes/galaxy.js"></script>
+<script src="js/scenes/collision.js"></script>
+<script src="js/scenes/waves.js"></script>
+<script src="js/scenes/hole.js"></script>
+<script src="js/scenes/bang.js"></script>
+<script src="js/scenes/web.js"></script>
+<script src="js/offline.js"></script>
+<script src="js/player.js"></script>
+</body>
+</html>
