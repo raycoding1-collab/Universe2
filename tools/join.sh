@@ -11,3 +11,10 @@ for kind in 4k: hd:.half; do
   ffmpeg -y -loglevel error -f concat -safe 0 -i "$parts/list-${kind%%:*}.txt" -i "$score" -map 0:v -map 1:a -c:v copy "${sound[@]}" \
     -metadata title='Point of light' -movflags +faststart -t 360 "$out/point-of-light-${kind%%:*}.mp4"
 done
+# GitHub takes files up to 2 GiB. Only if the 4K film is over that, encode it again to fit.
+big=$out/point-of-light-4k.mp4
+if [ "$(stat -c %s "$big")" -gt 2130000000 ]; then
+  echo 'over 2 GiB: encoding the 4K film again at 45 Mbit/s'; mv "$big" "$parts/full.mp4"
+  ffmpeg -y -loglevel error -i "$parts/full.mp4" -map 0 -c:a copy -c:v libx264 -preset medium -b:v 45M -maxrate 64M -bufsize 128M -aq-mode 3 -x264-params keyint=48:open-gop=0 -pix_fmt yuv420p \
+    -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -movflags +faststart "$big"
+fi
