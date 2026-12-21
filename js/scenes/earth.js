@@ -99,7 +99,7 @@ void main(){vec3 d=ray(),o=uRo;vec2 e=sph(o,d,1.),a=sph(o,d,RA);vec3 c=vec3(0.),
     }
   };
   // The last shot is the first sunrise again. The dot the universe shrinks to lands on the Sun.
-  const DAWN = 8.15, RATE = .42;
+  const DAWN = 8.15, RATE = .55;
   U.scenes.home = {
     grade: s => U.scenes.earth.grade(DAWN + s * RATE),
     draw(to, s, x) { U.scenes.earth.draw(to, DAWN + s * RATE, x); }

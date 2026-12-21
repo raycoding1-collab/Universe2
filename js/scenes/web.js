@@ -54,9 +54,9 @@ void main(){ivec2 i=ivec2(gl_VertexID%512,gl_VertexID/512);vec4 a=texelFetch(uA,
   const PATH = rel([[0, -.44, .24, -.42], [12, -.32, .12, -.24], [18, -.17, .06, -.20], [23, .10, -.02, -.25], [31, .46, -.16, -.62]]);
   const AIM = rel([[0, .05, .10, .20], [13, 0, 0, 0], [23, 0, 0, 0], [31, -.05, .06, .25]]);
   U.scenes.web = {
-    grade: s => ({ exp: keys([[0, 1.2], [14, 1.0], [30, 1.0]], s), bloom: .06, spread: 1.05, sharp: .25 }),
+    grade: s => ({ exp: keys([[0, 1.9], [6, 1.35], [12, 1.0], [30, 1.0]], s), bloom: .06, spread: 1.05, sharp: .25 }),
     draw(to, s, x) {
-      const D = keys([[0, .03], [4, .16], [12.5, 1], [31, 1]], s);
+      const D = keys([[0, .06], [3, .24], [7.2, .74], [11.5, 1], [31, 1]], s);
       const ro = keys(PATH, s), ta = keys(AIM, s);
       const c = U.cam({ ro, ta, fov: 58, roll: keys([[0, .35], [14, -.10], [31, .35]], s) }, x.look), q = U.volScale || 1, v = U.tmp('vol', to.w * q, to.h * q);
       U.pass(vol, v, { ...c, uT: s, uRho: U.web.rho, uG: Math.pow(D, .8), uFar: 1.9, uPulse: ss(12.5, 17, s) });
@@ -76,6 +76,19 @@ void main(){vec3 d=ray(),o=uRo;vec2 b=sph(o,d,1.);vec3 L=vec3(0.);float A=1.;
   float rc=length(o+d*max(-dot(o,d),0.));if(b.x>=b.y)L+=vec3(.30,.40,1.)*.05*exp(-(rc-1.)/.035)+vec3(.35,.42,1.)*.012*exp(-(rc-1.)/.25);
   vec2 q=suv()-uAt;float a=dot(q,q);L+=uDot*vec3(1.,.86,.68)*(.00016/(a+.00002)+.004*exp(-sqrt(a)*7.));
   O=vec4(L,1.);}`);
+  // Outside: a guess. Other bubbles, each with its own light, until ours is one star among them.
+  const others = U.prog(`in vec4 vC; in float vS; in vec3 vH;
+void main(){vec2 p=gl_PointCoord*2.-1.;float r=length(p);if(r>1.)discard;float x=r/.72;vec3 c;
+  float mu=sqrt(max(1.-x*x,0.));vec3 n=vec3(p/.72,mu);float web=pow(sat(rdg(n*.8+vH*3.)*.8+.35*rdg(n*2.1+vH)),5.);
+  float in_=step(x,1.)*(.10*web+.05+.75*pow(1.-mu,4.)),halo=exp(-max(x-1.,0.)*9.)*.16*step(1.,x);
+  c=vC.rgb*(in_*mix(vec3(1.),vH*1.3,.15)+halo);float pt=exp(-r*r*5.)*1.1;c=mix(vC.rgb*pt,c,smoothstep(7.,26.,vS));O=vec4(c*vC.a*smoothstep(1.,.85,r),1.);}`,
+  `out vec3 vH; uniform float uShow;
+void main(){vec3 h=h33(ivec3(gl_VertexID,31,5)),g=h33(ivec3(gl_VertexID,8,61));vH=g;float R=11.*exp(pow(h.x,.62)*6.6),y=h.y*2.-1.,a=h.z*6.28318;
+  vec3 P=R*vec3(sqrt(1.-y*y)*cos(a),y,sqrt(1.-y*y)*sin(a)),v=(P-uRo)*uCam;float s=(.7+1.5*g.x*g.x)*uF*uM/max(v.z,1e-3)/.72,px=max(s,uM/804.*2.1);
+  vec3 c=g.y<.42?vec3(.34,.52,1.):g.y<.64?vec3(1.,.70,.40):g.y<.86?vec3(.56,.40,1.):vec3(.86,.90,1.);
+  vec3 us=-uRo*uCam;float clear=v.z>us.z?1.:smoothstep(1.,1.7,length(v.xy/v.z-us.xy/us.z)/(1.3/us.z+2.2/v.z));
+  gl_Position=v.z<.5?vec4(9.,9.,9.,1.):vec4((v.xy*uF-uJit*v.z)*uM/uRes,0.,v.z);gl_PointSize=min(px,1000.);vS=px*804./uM;
+  vC=vec4(c*mix(.22+1.1*pow(g.z,6.),.46,smoothstep(6.,24.,vS)),clear*uShow*smoothstep(.5,6.,v.z)*pow(min(s/px,1.),.20));}`);
   U.scenes.all = {
     grade: s => ({ exp: keys([[0, 1], [10, 1.05], [24, 1.1]], s), bloom: .05, streak: .03 }),
     draw(to, s, x) {
@@ -85,7 +98,8 @@ void main(){vec3 d=ray(),o=uRo;vec2 b=sph(o,d,1.);vec3 L=vec3(0.);float A=1.;
       // swing the lens so the sphere drifts to where the Sun will rise
       const fw = V.norm(V.sub(V.sub(V.mul(C.slice(6), f), V.mul(C.slice(0, 3), aim[0])), V.mul(C.slice(3, 6), aim[1])));
       const c = U.cam({ ro, ta: V.add(ro, fw), fov: 50 });
-      U.pass(ball, to, { ...c, uT: s, uRho: U.web.rho, uG: 1, uTile: 1.25, uDot: ss(14.5, 19, s) * ss(25.2, 22.5, s), uAt: aim });
+      U.pass(ball, to, { ...c, uT: s, uRho: U.web.rho, uG: 1, uTile: 1.25, uDot: ss(12.5, 18, s) * ss(25.2, 22.5, s), uAt: aim });
+      if (s > 9) U.points(others, to, 5200, { ...c, uShow: ss(9.2, 14, s) });
     }
   };
 }

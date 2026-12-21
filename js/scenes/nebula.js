@@ -14,7 +14,8 @@ float densAt(vec3 p,float d,float lod){if(d>.75)return 0.;
 float dens(vec3 p,float lod){return densAt(p,shape(p),lod);}
 float haze(vec3 p){float n=.42+.9*texture(uNoise,p*.085+.5).r+.5*texture(uNoise,p*.21+vec3(0.,uT*.001,0.)).r+.28*texture(uNoise,p*.55+.2).r;return max(n,0.)*smoothstep(6.5,2.,length(p*vec3(.75,1.,.75)));}
 `;
-  const vol = U.prog(NEB + `void main(){vec3 d=ray(),o=uRo;vec3 L=vec3(0.);float A=1.;float j=ign(gl_FragCoord.xy);
+  const vol = U.prog(NEB + `uniform vec3 uIgn;
+void main(){vec3 d=ray(),o=uRo;vec3 L=vec3(0.);float A=1.;float j=ign(gl_FragCoord.xy);
   vec2 b=sph(o,d,5.6);float t=max(b.x,.02),t1=b.y;int N=int(78.*mix(1.,uStep,.8)+.5);
   if(b.x<b.y&&t1>0.){t+=j*.07/uStep;for(int i=0;i<N;i++){if(t>t1||A<.012)break;vec3 p=o+d*t;float sd=shape(p);float st=clamp(sd*.42,.052/uStep,max(.26,.052/uStep))*(1.+t*.035);
       float D=densAt(p,sd,0.);vec3 l=uL-p;float ld=length(l);l/=ld;
@@ -28,7 +29,9 @@ float haze(vec3 p){float n=.42+.9*texture(uNoise,p*.085+.5).r+.5*texture(uNoise,
         front+=vec3(.06,.50,.62)*T*edge*edge*1.1*at;
         vec3 deep=vec3(.020,.0065,.0060)+vec3(.030,.010,.016)*edge;
         e+=D*(front+deep)*1.15;ex+=D*13.;}
-      vec3 q=p-vec3(-1.05,.80,.36);e+=D*vec3(1.,.30,.16)*.55/(1.+dot(q,q)*60.)*1.6;q=p-vec3(.22,.30,-.05);e+=D*vec3(1.,.38,.22)*.45/(1.+dot(q,q)*80.)*1.6;
+      vec3 q=p-vec3(-.98,1.02,.46);float g3=dot(q,q);e+=uIgn.x*(D*vec3(1.,.42,.20)*2.6/(1.+g3*34.)+vec3(1.,.62,.36)*(.0045/(g3+.0025)*exp(-g3*9.)+.045*h*exp(-g3*5.)));
+      q=p-vec3(.26,.42,.02);g3=dot(q,q);e+=uIgn.y*(D*vec3(1.,.38,.18)*2.6/(1.+g3*38.)+vec3(1.,.58,.32)*(.0045/(g3+.0025)*exp(-g3*9.)+.045*h*exp(-g3*5.)));
+      q=p-vec3(1.20,-.16,.62);g3=dot(q,q);e+=uIgn.z*(D*vec3(.80,.60,.60)*2.4/(1.+g3*38.)+vec3(.70,.82,1.)*(.0045/(g3+.0025)*exp(-g3*9.)+.045*h*exp(-g3*5.)));
       float a=exp(-ex*st);L+=A*e*(ex>1e-4?(1.-a)/ex:st);A*=a;t+=st;}}
   O=vec4(L,A);}`);
   const comp = U.prog(`uniform sampler2D uV;void main(){vec4 v=texture(uV,gl_FragCoord.xy/uRes);vec3 d=ray();
@@ -51,11 +54,11 @@ void main(){vec3 h=h33(ivec3(gl_VertexID,4,4)),g=h33(ivec3(gl_VertexID,9,2));vec
   U.scenes.nebula = {
     grade: () => ({ exp: 1.5, bloom: .05, spread: 1.0, sharp: .3 }),
     draw(to, s, x) {
-      const az = keys([[0, -.85], [12, -.05], [25, .62]], s), el = keys([[0, -.16], [12, .06], [25, .26]], s), r = keys([[0, 5.0], [9, 3.15], [16, 3.0], [25, 4.6]], s);
-      const ro = V.sph(r, az, el), ta = keys([[0, [.1, .5, 0]], [9, [-.45, .55, 0]], [16, [-.1, .35, 0]], [25, [.1, .3, 0]]], s);
-      const c = U.cam({ ro, ta, fov: 52, roll: keys([[0, .14], [12, -.03], [25, -.12]], s) }, x.look), L = [.35, 2.15, .75];
+      const az = keys([[0, -1.25], [7, -.62], [14, .30], [20, .95], [25, 1.25]], s), el = keys([[0, -.20], [7, .10], [13, .02], [19, .34], [25, .62]], s), r = keys([[0, 5.3], [7, 2.55], [13, 2.05], [19, 3.1], [25, 5.0]], s);
+      const ro = V.sph(r, az, el), ta = keys([[0, [.0, .5, 0]], [7, [-.75, .80, .1]], [13, [.15, .30, 0]], [19, [.2, .25, 0]], [25, [.1, .3, 0]]], s);
+      const c = U.cam({ ro, ta, fov: 52, roll: keys([[0, .24], [10, -.08], [18, -.20], [25, -.05]], s) }, x.look), lit = t0 => s < t0 ? 0 : (1 - Math.exp(-(s - t0) * 9)) * (.62 + 2.2 * Math.exp(-(s - t0) * 1.5)), L = [.35, 2.15, .75];
       const k = U.volScale || 1, v = U.tmp('vol', to.w * k, to.h * k);
-      U.pass(vol, v, { ...c, uT: s, uL: L });
+      U.pass(vol, v, { ...c, uT: s, uL: L, uIgn: [lit(5.8), lit(10.2), lit(14.6)] });
       U.pass(comp, to, { ...c, uV: v });
       U.points(spiked, to, 86, { ...c, uT: s, uL: L });
     }

@@ -5,7 +5,11 @@
   const fs = U.prog(`uniform float uA,uTemp,uFog,uMap,uSeed;
 float oct(vec3 n,float z){float s=0.,w=0.;for(int k=0;k<5;k++){float f=fract(z+float(k)/5.);float sc=.16*exp2((1.-f)*5.);float a=sin(PI*f);a*=a;s+=a*texture(uNoise,n*sc+float(k)*.213).r;w+=a;}return s/w*1.7;}
 void main(){vec3 d=ray();vec2 p=suv();float r=length(p);vec3 c=vec3(0.);
-  if(uA<0.){float k=uSeed;c=vec3(.75,.86,1.)*k*(.00006/(r*r+.00002)+.0012*exp(-r*8.));O=vec4(c,1.);return;}
+  if(uA<0.){float k=uSeed;float th=atan(p.y,p.x),q=uT/4.2,go=uT*.16+q*q*q*1.1;
+    for(int i=0;i<3;i++){float fi=float(i),G=70.+90.*fi,u=(th/(2.*PI)+.5+.15*q*exp(-r*2.)*(1.+fi))*G;vec3 h=h33(ivec3(int(mod(floor(u),G)),i,77));float f=fract(h.x*7.+go*(.7+.6*h.y)),R=1.75*pow(1.-f,1.7);
+      float w=(fract(u)-.5)*2.*PI*r/G,len=.012+.16*R*(.3+q);float I=exp(-w*w/(.0000022+.0000045*R))*exp(-pow((r-R-len*.5)/len,2.));c+=I*mix(vec3(1.,.42,.20),vec3(.62,.80,1.),f)*smoothstep(0.,.25,f)*(.25+h.z)*.85*smoothstep(.35,2.2,uT)*(.4+1.4*q);}
+    for(int i=0;i<4;i++){float f=fract(float(i)*.25+go*.55),R=1.5*pow(1.-f,1.5);c+=vec3(.42,.55,1.)*exp(-pow((r-R)/(.006+.03*R),2.))*(.35+.9*max(fbm(vec3(cos(th),sin(th),float(i)*.3+uT*.03)*.8)+.3,0.))*.10*f*smoothstep(1.,3.,uT);}
+    c+=vec3(.75,.86,1.)*k*(.00006/(r*r+.00002)+.0012*exp(-r*8.));O=vec4(c,1.);return;}
   float z=.42*log(1.+uA*5.);
   vec3 q=d+.10*vec3(texture(uNoise,d*.5+uA*.01).b,texture(uNoise,d*.5+.4).b,texture(uNoise,d*.5+.8-uA*.01).b);
   float n=oct(q,z),n2=oct(q*1.7+.3,z*1.3+.4),fl=oct(d*2.3+.7,z*.8+.1);
@@ -22,7 +26,7 @@ void main(){vec3 d=ray();vec2 p=suv();float r=length(p);vec3 c=vec3(0.);
     grade: () => ({ exp: 1, bloom: .06, streak: .04, grain: .03 }),
     draw(to, s, x) {
       const a = s - U.BANG, c = U.cam({ ro: [0, 0, 0], ta: [Math.sin(.4 + s * .02), .1, Math.cos(.4 + s * .02)], fov: 74, roll: s * .02 }, x.look);
-      U.pass(fs, to, { ...c, uA: a, uSeed: ss(1.8, 4.2, s) * (1 + .3 * Math.sin(s * 9)), uTemp: a > 0 ? 5.5 * Math.exp(-a * 1.05) + .50 : 0, uFog: ss(15.6, 10.8, s) * (1 - .25 * ss(6, 11, s)), uMap: ss(7.6, 10.2, s) });
+      U.pass(fs, to, { ...c, uT: s, uA: a, uSeed: ss(1.8, 4.2, s) * (1 + .3 * Math.sin(s * 9)), uTemp: a > 0 ? 5.5 * Math.exp(-a * 1.05) + .50 : 0, uFog: ss(15.6, 10.8, s) * (1 - .25 * ss(6, 11, s)), uMap: ss(7.6, 10.2, s) });
     }
   };
 }

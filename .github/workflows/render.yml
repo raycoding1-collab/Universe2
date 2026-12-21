@@ -1,5 +1,6 @@
 # Renders the film on 20 machines at once, joins the pieces and adds the score.
-# There are 40 pieces, so a machine that finishes early picks up another.
+# There are more pieces than machines, so one that finishes early picks up another.
+# Finished pieces of an earlier run can be reused: see .github/render-request.
 # Starts when .github/render-request changes, or by hand from the Actions tab.
 # The finished files go to a draft release, which only people with write access can see.
 name: Render the film
@@ -8,20 +9,37 @@ on:
     paths: ['.github/render-request']
   workflow_dispatch:
 concurrency: { group: render, cancel-in-progress: true }
-permissions: { contents: write }
+permissions: { contents: write, actions: read }
 env:
   LIBGL_ALWAYS_SOFTWARE: '1'
   GALLIUM_DRIVER: llvmpipe
 jobs:
+  plan:
+    name: Decide what to draw
+    runs-on: ubuntu-24.04
+    outputs: { pieces: '${{ steps.p.outputs.pieces }}', reuse: '${{ steps.p.outputs.reuse }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          R=$(jq -r .reuse .github/render-request); echo "reuse=$R" >> $GITHUB_OUTPUT
+          if [ "$R" = 0 ]; then have='[]'; else
+            have=$(for p in 1 2; do gh api "repos/${{ github.repository }}/actions/runs/$R/artifacts?per_page=100&page=$p" --jq '.artifacts[] | select(.expired | not) | .name | select(startswith("part-")) | ltrimstr("part-") | tonumber'; done | jq -sc 'unique')
+          fi
+          # each of the 40 pieces that is changed or missing is drawn as two halves
+          echo "pieces=$(jq -c --argjson have "$have" '.fresh as $f | [range(40) | select((. as $i | $f | index($i)) or (. as $i | $have | index($i) | not)) | (2*., 2*.+1)]' .github/render-request)" >> $GITHUB_OUTPUT
+          tail -2 $GITHUB_OUTPUT
   frames:
     name: Frames ${{ matrix.part }}
+    needs: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     strategy:
       fail-fast: false
       max-parallel: 20
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+        part: ${{ fromJSON(needs.plan.outputs.pieces) }}
     steps:
       - uses: actions/checkout@v4
       - name: Set up
@@ -35,30 +53,39 @@ jobs:
         run: |
           set -o pipefail
           N=$(printf %02d ${{ matrix.part }})
-          xvfb-run -a -s '-screen 0 1280x720x24' node tools/render.mjs part-$N.mp4 --part ${{ matrix.part }}/40 2>&1 | tee render.log || { echo "::error::$(tail -c 1500 render.log | tr '\n' ' ')"; exit 1; }
+          xvfb-run -a -s '-screen 0 1280x720x24' node tools/render.mjs new-$N.mp4 --part ${{ matrix.part }}/80 2>&1 | tee render.log || { echo "::error::$(tail -c 1500 render.log | tr '\n' ' ')"; exit 1; }
           echo "::notice::$(lscpu | grep -m1 'Model name' | sed 's/.*: *//') | $(tail -1 render.log)"
-          want=$(node tools/render.mjs x --part ${{ matrix.part }}/40 --dry | awk '{print $2-$1}')
-          for f in part-$N.mp4 part-$N.half.mp4; do
+          want=$(node tools/render.mjs x --part ${{ matrix.part }}/80 --dry | awk '{print $2-$1}')
+          for f in new-$N.mp4 new-$N.half.mp4; do
             got=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $f)
             [ "$got" = "$want" ] || { echo "::error::$f has $got frames, expected $want"; exit 1; }
           done
-          ls -la part-*
+          ls -la new-*
       - uses: actions/upload-artifact@v4
-        with: { name: 'part-${{ matrix.part }}', path: 'part-*.mp4', compression-level: 0, retention-days: 5 }
+        with: { name: 'new-${{ matrix.part }}', path: 'new-*.mp4', compression-level: 0, retention-days: 5 }
   film:
     name: Join and add the score
-    needs: frames
+    needs: [plan, frames]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ github.ref_name }}' }
       - uses: actions/download-artifact@v4
-        with: { pattern: 'part-*', merge-multiple: true, path: parts }
+        with: { pattern: 'new-*', merge-multiple: true, path: parts }
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.reuse != '0'
+        with: { pattern: 'part-*', merge-multiple: true, path: old, run-id: '${{ needs.plan.outputs.reuse }}', github-token: '${{ github.token }}' }
       - name: Join
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
-          bash tools/join.sh parts .
+          for i in $(seq 0 39); do                 # a new pair of halves wins over the old piece
+            a=$(printf %02d $((2*i))); b=$(printf %02d $((2*i+1))); o=$(printf %02d $i); n=$(printf %03d $((2*i))); m=$(printf %03d $((2*i+1)))
+            for k in '' .half; do
+              if [ -f parts/new-$a$k.mp4 ]; then mv parts/new-$a$k.mp4 parts/part-$n$k.mp4; mv parts/new-$b$k.mp4 parts/part-$m$k.mp4; else mv old/part-$o$k.mp4 parts/part-$n$k.mp4; fi
+            done
+          done
+          rm -rf old; bash tools/join.sh parts .
           ls -la *.mp4
           TAG=film-${{ github.run_number }}
           gh release create $TAG --draft --target ${{ github.sha }} --title 'Point of light' --notes 'The film in 4K (3840x1608) and HD (1920x804), 24 frames a second.' point-of-light-4k.mp4 point-of-light-hd.mp4

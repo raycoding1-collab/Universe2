@@ -41,7 +41,7 @@ if (!/[?&]offline/.test(location.search)) {
     U.render(at, view.width, view.height, { look, fade, cut, hist: playing || mode === 'poster' ? .36 * ss(.045, .02, pace) : moving ? 0 : .8 });
     cut = false;
   };
-  const posterTime = () => 12.5 + 1.95 * Math.cos(cover / 90 * 2 * Math.PI);   // starts exactly where the film ends
+  const posterTime = () => 13.2 + 3.2 * Math.cos(cover / 90 * 2 * Math.PI);   // starts exactly where the film ends
 
   let last = performance.now(), nap = 0;
   const tick = now => {

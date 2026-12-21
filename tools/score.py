@@ -248,7 +248,20 @@ def part15():
     for i, c in enumerate(('D2 A2 D3 F#3 A3 D4 F#4', 'G1 D2 G2 B2 D3 G3 B3 F#4', 'B1 F#2 B2 D3 F#3 B3 D4', 'A1 E2 A2 C#3 E3 A3 C#4 E4')): organ(c, q+7.2+i*4.7, 4.55, .019+.004*i, a=.25, r=1.4)
     for i, c in enumerate(('D2 A2 D3 F#3 A3', 'C#2 A2 E3 A3', 'B1 F#2 D3 F#3', 'G1 D2 B2 D3 G3')): organ(c, g+7.0+i*4.6, 4.5, .013+.003*i, a=.6, r=1.6)
 
-PARTS = [part0, part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15]
+# ---- Small events in the picture: stars switching on, light falling into the dark, other universes -----
+def part16():
+    n = AT['nebula']; b = AT['bang']; y = AT['all']; e = AT['eclipse']
+    for t, m in ((5.8, 'G3 Bb3 D4 F4'), (10.2, 'Ab3 C4 Eb4 G4'), (14.6, 'C4 Eb4 G4 D5')):         # a star lights: a soft blow, a flare of voices
+        boom(n+t, .30, 85, 36, 1.9, .5, .25); chord(m, n+t-.05, 1.6, .034, vow=AH, a=.12, r=3.4, send=.9); bell(nt(m.split()[-1])+24, n+t, .05, 3.5, .3); wash(n+t, 2.6, .035, 300, 9000, False, .7, 2.2)
+    boom(e+9.7, .26, 60, 30, 3.0, .7, .5); wash(e+9.6, 5.0, .030, 150, 2600, False, .7, 1.2)
+    wash(b+.7, 3.35, .085, 120, 9500, True, .55, 2.4)                                                      # everything left falls towards one point
+    x = np.arange(int(3.5*SR))/SR; f = 55*2**(x/3.5*2.6)
+    for q, pan in ((1, -.5), (1.5, .5), (2.01, 0)): put(((np.sin(2*np.pi*np.cumsum(f*q)/SR)+.4*np.sin(4*np.pi*np.cumsum(f*q)/SR))*(x/3.5)**2.2*np.minimum(1, (3.5-x)/.05)*.045).astype(np.float32), b+.6, pan, .7)
+    for i in range(150):                                                                                    # each bubble a note, thickening, then thinning to one
+        u = rng.random(); t = 9.4+10.2*u; bell(rng.choice([69, 74, 76, 78, 81, 83, 86, 88, 90, 93, 95, 98]), y+t, (.010+.016*rng.random())*np.sin(np.pi*min(1, u*1.02))**.7, 1.8+1.2*rng.random(), rng.uniform(-1, 1), .85)
+    chord('D3 A3 D4 E4 A4', y+10.4, 5.2, .044, vow=OO, a=2.6, r=4.0, send=.95); chord('B2 F#3 A3 D4 F#4', y+10.6, 5.0, .040, bright=5, a=2.6, r=4.0); sub('B0', y+10.6, 5.0, .20, 2.5, 3)
+
+PARTS = [part0, part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16]
 def run(i):
     """One section on its own pair of buffers; hands back only the stretch it used."""
     global dry, wet, rng
@@ -285,7 +298,7 @@ if __name__ == '__main__':
     # ride the level the way a mixer would: lift the quiet passages a little, leave the loud ones their size
     key = mix-np.stack([lp(m, 160, 1) for m in mix]); lev = np.sqrt(np.maximum(lp((key**2).mean(0), .6, 1), 1e-9)); ref = np.percentile(lev, 70); gain = (ref/np.maximum(lev, ref*.12))**.24
     ts = np.arange(N)/SR; k, b, v = AT['hole'], AT['bang'], AT['nova']; BG = b+4.2; B = v+6.2
-    hush = np.interp(ts, [B-.32, B-.22, B-.02, B, k+40.5, b+.2, BG-.12, BG-.02, BG], [1, .10, .05, 1, 1, .45, .45, .02, 1])          # a held breath before each blast
+    hush = np.interp(ts, [B-.32, B-.22, B-.02, B, k+40.5, b+.2, BG-.12, BG-.02, BG], [1, .10, .05, 1, 1, .45, .80, .02, 1])          # a held breath before each blast
     ride = np.interp(ts, [0, 30, 60, B-1, B, B+6, AT['galaxy']+6, AT['galaxy']+9, AT['collision'], AT['waves'], k, k+30, BG, BG+6, AT['web'], AT['web']+8, AT['web']+22, AT['all']+4, END],
                          [.80, .82, .95, 1.0, 1.35, 1.0, .85, 1.08, .92, .92, 1.0, 1.12, 1.45, 1.0, .85, 1.12, 1.22, .9, .82])
     mix *= gain*hush*ride; mix *= .118/np.sqrt((mix**2).mean()); mix = limiter(mix)
