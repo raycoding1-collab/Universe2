@@ -11,6 +11,8 @@ uniform float uM;       // px per unit of screen space
 uniform float uF;       // focal length
 uniform float uT;       // seconds into this shot
 uniform float uFr;      // frame counter for dithering
+uniform vec2 uJit;      // sub-pixel shift of the whole picture, screen units
+uniform float uStep;    // share of the full march each volume takes; the offline renderer averages several
 uniform mat3 uCam;      // right, up, forward
 uniform vec3 uRo;       // camera position
 uniform sampler3D uNoise; // r: perlin fbm, g: worley fbm, b: perlin, a: perlin
@@ -29,7 +31,7 @@ vec3 bb(float k){float t=k*10.;vec3 c;
 `;
   const FRAG = COMMON + `out vec4 O;
 float ign(vec2 p){p+=5.588238*mod(uFr,64.);return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
-vec2 suv(){return (2.*gl_FragCoord.xy-uRes)/uM;}
+vec2 suv(){return (2.*gl_FragCoord.xy-uRes)/uM+uJit;}
 vec3 ray(){return normalize(uCam*vec3(suv(),uF));}
 float pxa(){return 2./(uM*uF);}   // angle of one pixel
 float fbm(vec3 p){return texture(uNoise,p).r;}
@@ -54,7 +56,7 @@ float V01(int i){return h33(ivec3(i,17,3)).x;}
 void place(vec3 w,float r,vec3 c,float minPx){vec3 v=(w-uRo)*uCam;
   float s=r*uF*uM/max(v.z,1e-6);            // sprite diameter, px
   float k=s/max(s,minPx); s=max(s,minPx);
-  gl_Position=vec4(v.x*uF*uM/uRes.x,v.y*uF*uM/uRes.y,0.,v.z);
+  gl_Position=vec4((v.xy*uF-uJit*v.z)*uM/uRes,0.,v.z);
   gl_PointSize=min(s,512.); vC=vec4(c*k*k,1.); vS=s;
   if(v.z<=1e-5)gl_Position=vec4(9.,9.,9.,1.);}
 `;
@@ -64,7 +66,8 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;
   const FULL = `#version 300 es
 void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}`;
 
-  let gl, par, vao, unit = 0, half;
+  U.jit = [0, 0]; U.step = 1;
+  let gl, par, vao, unit = 0;
   const live = [];
 
   U.start = canvas => {
@@ -116,7 +119,7 @@ void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
     gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.fbo : null);
     const w = to ? to.w : gl.drawingBufferWidth, h = to ? to.h : gl.drawingBufferHeight;
     gl.viewport(0, 0, w, h);
-    const all = { uRes: [w, h], uM: U.span(w, h), uNoise: U.noise, uSky: U.skyMap, uFr: U.frame || 0, ...uni };
+    const all = { uRes: [w, h], uM: U.span(w, h), uNoise: U.noise, uSky: U.skyMap, uFr: U.frame || 0, uJit: U.jit, uStep: U.step, ...uni };
     for (const k in p.u) if (all[k] !== undefined && all[k] !== null) put(p.u[k], all[k]);
   };
   // screen unit: the frame height, but never let a tall phone crop the subject

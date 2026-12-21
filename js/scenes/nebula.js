@@ -7,16 +7,17 @@ float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)
 float shape(vec3 p){vec4 w=texture(uNoise,p*.105+vec3(.2,.6,.1));vec3 q=p+vec3(w.b,w.a*.5,w.r)*.55;
   float d=pill(q,vec2(-1.05,.15),1.42,.36,vec2(-.10,.02));d=smin(d,pill(q,vec2(.18,-.30),.72,.27,vec2(.05,.06)),.4);d=smin(d,pill(q,vec2(1.16,.35),.10,.24,vec2(.12,-.05)),.4);
   d=smin(d,q.y+1.55+.35*sin(q.x*1.2+q.z),.8);return d;}
-float dens(vec3 p,float lod){float d=shape(p);if(d>.75)return 0.;
+float densAt(vec3 p,float d,float lod){if(d>.75)return 0.;
   vec3 s=vec3(p.x,p.y*.62-uT*.0016,p.z);float n=texture(uNoise,s*.23).r*.52+texture(uNoise,s*.61+.3).r*.27;
   if(lod<.5)n+=texture(uNoise,s*1.55+.7).r*.15+texture(uNoise,s*3.9+.1).r*.075;
   return sat((-d-n*.95+.06)*3.4);}
+float dens(vec3 p,float lod){return densAt(p,shape(p),lod);}
 float haze(vec3 p){float n=.42+.9*texture(uNoise,p*.085+.5).r+.5*texture(uNoise,p*.21+vec3(0.,uT*.001,0.)).r+.28*texture(uNoise,p*.55+.2).r;return max(n,0.)*smoothstep(6.5,2.,length(p*vec3(.75,1.,.75)));}
 `;
   const vol = U.prog(NEB + `void main(){vec3 d=ray(),o=uRo;vec3 L=vec3(0.);float A=1.;float j=ign(gl_FragCoord.xy);
-  vec2 b=sph(o,d,5.6);float t=max(b.x,.02),t1=b.y;const int N=78;
-  if(b.x<b.y&&t1>0.){t+=j*.07;for(int i=0;i<N;i++){if(t>t1||A<.012)break;vec3 p=o+d*t;float sd=shape(p);float st=clamp(sd*.42,.052,.26)*(1.+t*.035);
-      float D=dens(p,0.);vec3 l=uL-p;float ld=length(l);l/=ld;
+  vec2 b=sph(o,d,5.6);float t=max(b.x,.02),t1=b.y;int N=int(78.*mix(1.,uStep,.8)+.5);
+  if(b.x<b.y&&t1>0.){t+=j*.07/uStep;for(int i=0;i<N;i++){if(t>t1||A<.012)break;vec3 p=o+d*t;float sd=shape(p);float st=clamp(sd*.42,.052/uStep,max(.26,.052/uStep))*(1.+t*.035);
+      float D=densAt(p,sd,0.);vec3 l=uL-p;float ld=length(l);l/=ld;
       float h=haze(p);float at=1./(1.+ld*ld*.42);
       float g2=h*h;float lo=smoothstep(.9,-1.6,p.y);
       vec3 e=(vec3(.020,.26,.36)*g2*(.05+3.0*at*at+.5*at)+vec3(.70,.085,.10)*g2*.30*lo+vec3(.05,.09,.30)*g2*.10+vec3(1.,.55,.28)*pow(at,3.)*.5*h)*.135;
@@ -46,7 +47,7 @@ void main(){vec3 h=h33(ivec3(gl_VertexID,4,4)),g=h33(ivec3(gl_VertexID,9,2));vec
   vec3 c=mix(vec3(1.,.72,.48),vec3(.62,.78,1.),smoothstep(.25,.5,g.y));
   vec3 w=uRo-p;float len=length(w),T=0.;for(int i=1;i<=12;i++)T+=den2(p+w*(float(i)-.5)/12.);T=exp(-T*len/12.*9.);
   float px=clamp(m*uM*.13/pow(max(len,.4),.7),2.6,uM*.55);vec3 v=(p-uRo)*uCam;
-  gl_Position=v.z<.05?vec4(9.,9.,9.,1.):vec4(v.xy*uF*uM/uRes,0.,v.z);gl_PointSize=min(px,512.);vS=min(px,512.);vC=vec4(c*T*(.35+m*.8)*smoothstep(.05,.5,v.z),1.);}`);
+  gl_Position=v.z<.05?vec4(9.,9.,9.,1.):vec4((v.xy*uF-uJit*v.z)*uM/uRes,0.,v.z);gl_PointSize=min(px,512.);vS=min(px,512.);vC=vec4(c*T*(.35+m*.8)*smoothstep(.05,.5,v.z),1.);}`);
   U.scenes.nebula = {
     grade: () => ({ exp: 1.5, bloom: .05, spread: 1.0, sharp: .3 }),
     draw(to, s, x) {

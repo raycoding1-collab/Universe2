@@ -147,7 +147,7 @@ if (!/[?&]offline/.test(location.search)) {
   $('words').onclick = () => { words = !words; $('words').setAttribute('aria-pressed', words); speak(); };
   const full = $('full'), root = document.documentElement; full.hidden = !document.fullscreenEnabled;
   full.onclick = () => { const p = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen(); if (p) p.catch(() => { full.hidden = true; }); };
-  $('about').onclick = () => $('notes').showModal();
+  $('about').onclick = () => { $('notes').showModal(); $('notes-title').focus(); $('notes').scrollTop = 0; };
   $('notes').onclick = e => { if (e.target === $('notes')) $('notes').close(); };
 
   addEventListener('keydown', e => {

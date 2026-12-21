@@ -28,7 +28,7 @@ float arm(vec2 p,float off,float w){float r=length(p);vec2 q=wind(p);
 void main(){vec3 d=ray(),o=uRo;float j=ign(gl_FragCoord.xy);vec3 L=vec3(0.);vec3 A=vec3(1.);const float H=.115;
   float ta=(-H-o.y)/d.y,tb=(H-o.y)/d.y;float t0=max(min(ta,tb),0.),t1=max(ta,tb);
   vec2 cy=sph(vec3(o.x,0.,o.z),normalize(vec3(d.x,0.,d.z)),1.22);float hl=length(d.xz);if(cy.x>cy.y||cy.y<0.)t1=-1.;else{t0=max(t0,cy.x/hl);t1=min(t1,cy.y/hl);}
-  if(t1>t0){const int N=54;float len=t1-t0,k=smoothstep(.0,.6,length(vec3(o.x,o.y,o.z)*vec3(0.,1.,0.))*2.);
+  if(t1>t0){int N=int(54.*uStep+.5);float len=t1-t0,k=smoothstep(.0,.6,length(vec3(o.x,o.y,o.z)*vec3(0.,1.,0.))*2.);
     float prev=t0;for(int i=0;i<N;i++){float u=(float(i)+j)/float(N);u=mix(u*u,u,mix(k,1.,step(.6,t0)));float t=t0+len*u;float st=max(t-prev,len/float(N)*.02);prev=t;vec3 p=o+d*t;float r=length(p.xz),y=abs(p.y);
       float lod=max(log2(max(t*pxa()/(2.5/float(textureSize(uMap,0).x)),1.)),0.);
       vec2 w=vec2(0.);if(uNear>0.)w=uNear*.010*vec2(texture(uNoise,p*9.).b,texture(uNoise,p*9.+.5).b);

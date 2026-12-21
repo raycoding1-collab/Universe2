@@ -1,0 +1,65 @@
+# Renders the film on 20 machines at once, joins the pieces and adds the score.
+# There are 40 pieces, so a machine that finishes early picks up another.
+# Starts when .github/render-request changes, or by hand from the Actions tab.
+# The finished files go to a draft release, which only people with write access can see.
+name: Render the film
+on:
+  push:
+    paths: ['.github/render-request']
+  workflow_dispatch:
+concurrency: { group: render, cancel-in-progress: true }
+permissions: { contents: write }
+env:
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  GALLIUM_DRIVER: llvmpipe
+jobs:
+  frames:
+    name: Frames ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb ffmpeg libgl1-mesa-dri libglx-mesa0 libegl-mesa0 libgbm1 >/dev/null
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps --no-shell chromium >/dev/null
+          nproc; lscpu | grep 'Model name'
+      - name: Render
+        run: |
+          set -o pipefail
+          N=$(printf %02d ${{ matrix.part }})
+          xvfb-run -a -s '-screen 0 1280x720x24' node tools/render.mjs part-$N.mp4 --part ${{ matrix.part }}/40 2>&1 | tee render.log || { echo "::error::$(tail -c 1500 render.log | tr '\n' ' ')"; exit 1; }
+          echo "::notice::$(lscpu | grep -m1 'Model name' | sed 's/.*: *//') | $(tail -1 render.log)"
+          want=$(node tools/render.mjs x --part ${{ matrix.part }}/40 --dry | awk '{print $2-$1}')
+          for f in part-$N.mp4 part-$N.half.mp4; do
+            got=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $f)
+            [ "$got" = "$want" ] || { echo "::error::$f has $got frames, expected $want"; exit 1; }
+          done
+          ls -la part-*
+      - uses: actions/upload-artifact@v4
+        with: { name: 'part-${{ matrix.part }}', path: 'part-*.mp4', compression-level: 0, retention-days: 5 }
+  film:
+    name: Join and add the score
+    needs: frames
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.ref_name }}' }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'part-*', merge-multiple: true, path: parts }
+      - name: Join
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+          bash tools/join.sh parts .
+          ls -la *.mp4
+          TAG=film-${{ github.run_number }}
+          gh release create $TAG --draft --target ${{ github.sha }} --title 'Point of light' --notes 'The film in 4K (3840x1608) and HD (1920x804), 24 frames a second.' point-of-light-4k.mp4 point-of-light-hd.mp4
+          echo "::notice::$(ls -la --block-size=M *.mp4 | awk '{print $9, $5}' | tr '\n' ' ')"

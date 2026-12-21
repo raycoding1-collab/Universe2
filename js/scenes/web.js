@@ -35,9 +35,9 @@ vec3 glow(float v,float g,out float rho){float x=(v-.378)*g*8.517;rho=exp(min(x,
   return c*(.0016*rho*rho/(1.+rho)+.016*pow(rho,.95)*w+.020*pow(rho,.98)*k);}
 `;
   const vol = U.prog(GLOW + `uniform float uFar,uPulse;
-void main(){vec3 d=ray(),o=uRo;float j=ign(gl_FragCoord.xy);vec3 L=vec3(0.);float A=1.;const int N=104;
-  float t=.012;for(int i=0;i<N;i++){float st=.0055+t*.0145;vec3 p=o+d*(t+st*j);t+=st;if(t>uFar)break;
-    float lod=clamp(log2(st*128.)-.2,0.,3.);float v=textureLod(uRho,p,lod).r;float rho;vec3 c=glow(v,uG,rho);
+void main(){vec3 d=ray(),o=uRo;float j=ign(gl_FragCoord.xy);vec3 L=vec3(0.);float A=1.;int N=int(104.*uStep+.5);
+  float t=.012;for(int i=0;i<N;i++){float st0=.0055+t*.0145,st=st0/uStep;vec3 p=o+d*(t+st*j);t+=st;if(t>uFar)break;
+    float lod=clamp(log2(st0*128.)-.2,0.,3.);float v=textureLod(uRho,p,lod).r;float rho;vec3 c=glow(v,uG,rho);
     if(uPulse>0.&&rho>2.){float ph=texture(uNoise,p*.35).b*3.+texture(uNoise,p*1.1+.4).a*1.2+dot(p,vec3(.5,.8,.3))*2.;float w=pow(.5+.5*sin(ph*6.-uT*1.9),18.);c*=1.+uPulse*w*vec3(3.4,3.8,5.)*smoothstep(2.,7.,rho)*smoothstep(260.,40.,rho);}
     float f=exp(-t*1.15)*smoothstep(.01,.16,t);L+=A*c*st*30.*f;A*=exp(-min(rho,60.)*st*.10);if(A<.02)break;}
   O=vec4(L+vec3(.0006,.0005,.0016),1.);}`);
@@ -66,8 +66,8 @@ void main(){ivec2 i=ivec2(gl_VertexID%512,gl_VertexID/512);vec4 a=texelFetch(uA,
   };
   const ball = U.prog(GLOW + `uniform float uDot; uniform vec2 uAt; uniform float uTile;
 void main(){vec3 d=ray(),o=uRo;vec2 b=sph(o,d,1.);vec3 L=vec3(0.);float A=1.;
-  if(b.x<b.y&&b.y>0.){float t0=max(b.x,0.),t1=b.y;const int N=90;float ds=(t1-t0)/float(N),j=ign(gl_FragCoord.xy);
-    float lod=clamp(log2(max(ds,t0*pxa())*uTile*128.)-.6,0.,3.);
+  if(b.x<b.y&&b.y>0.){float t0=max(b.x,0.),t1=b.y;int N=int(90.*uStep+.5);float ds=(t1-t0)/float(N),j=ign(gl_FragCoord.xy);
+    float lod=clamp(log2(max(ds*uStep,t0*pxa())*uTile*128.)-.6,0.,3.);
     for(int i=0;i<N;i++){vec3 p=o+d*(t0+(float(i)+j)*ds);float r=length(p);float rho;vec3 c=glow(textureLod(uRho,p*uTile+.37,lod).r,1.-.55*smoothstep(.2,1.,r),rho);
       // further out is further back in time: smoother, hotter, then the fog itself
       c=mix(c,c*vec3(1.5,.75,.55),smoothstep(.5,1.,r));L+=A*c*ds*44.*smoothstep(1.,.93,r)*smoothstep(0.,.05,distance(p,o));A*=exp(-min(rho,40.)*ds*.07);}

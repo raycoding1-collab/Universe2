@@ -33,18 +33,21 @@ The line above the controls is the timeline. Its height is the width of the view
 
 Every frame depends only on its time, so the film can be scrubbed, and rendered offline.
 
+## The video
+
+The film is rendered in 4K widescreen (3840 × 1608, 24 frames a second) by GitHub Actions: 40 pieces shared between 20 machines, then joined with the score. Each frame averages at least four moments across the open shutter, which gives film-like motion blur, clean edges and smooth volumes. To render again, change `.github/render-request` and push. The result lands in a draft release.
+
 ## Tools
 
 The tools need Node with Playwright, Python 3 with numpy, scipy and Pillow, and ffmpeg.
 
 ```sh
-node tools/still.mjs out.png 1280x720 11 166 252     # stills at those seconds
-node tools/render.mjs film.mp4 1280x720 24           # the whole film as a video
-python3 tools/score.py                               # rebuild assets/score.mp3
-python3 tools/cosmic_web.py                          # rerun the gravity simulation
+SUB=0 VOL=.5 node tools/still.mjs out.png 3840x1608 11 166 252   # stills at those seconds, as in the video
+node tools/render.mjs film.mp4                                   # the whole video on one machine
+node tools/plan.mjs                                              # measure the work, to share it out evenly
+python3 tools/score.py                                           # rebuild the score
+python3 tools/cosmic_web.py                                      # rerun the gravity simulation
 ```
-
-`render.mjs` keeps its finished pieces, so an interrupted render carries on where it stopped.
 
 ## Credits
 

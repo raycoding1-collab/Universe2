@@ -16,7 +16,7 @@ void main(){int i=gl_InstanceID;float k=float(gl_VertexID/2)/uSeg,sd=float(gl_Ve
   vec2 s=a.xy/max(a.z,.02),e=b.xy/max(b.z,.02);vec2 n=e-s;n=normalize(vec2(-n.y,n.x)+1e-9);
   float w=max((i==0?.085:.030+.010*float(i>=5))/max(a.z,.02),3.2/(uF*uM));
   float thin=(i==0?.085:.030+.010*float(i>=5))/max(a.z,.02)/w;
-  vec2 c=(s+n*sd*w*2.2)*uF*uM/uRes;vX=sd*2.2;vS=1.;
+  vec2 c=((s+n*sd*w*2.2)*uF-uJit)*uM/uRes;vX=sd*2.2;vS=1.;
   gl_Position=a.z<.05?vec4(9.,9.,9.,1.):vec4(c,0.,1.);
   float f=pow(1.-k,1.35)*smoothstep(0.,.004,k);
   vC=vec4(tint(i)*(i==0?2.4*uMix:1.25),f*mix(.35,1.,thin)*smoothstep(.05,.6,a.z));}`);

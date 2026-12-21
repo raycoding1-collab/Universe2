@@ -12,7 +12,7 @@ float chap(float X,float h,float c){float q=sqrt(X+h);
 vec3 sunAt(vec3 p){float r=length(p),h=max(r-1.,0.),c=dot(p,uSun)/r;
   return exp(-min((bR+bO)*HR*chap(1./HR,h/HR,c)+bM*1.1*HM*chap(1./HM,h/HM,c),vec3(70.)));}
 void air(vec3 o,vec3 d,float a,float b,out vec3 L,out vec3 Tr){
-  const int N=26;float ds=(b-a)/float(N),j=ign(gl_FragCoord.xy);vec3 od=vec3(0.);L=vec3(0.);
+  int N=int(26.*max(uStep,.5)+.5);float ds=(b-a)/float(N),j=ign(gl_FragCoord.xy);vec3 od=vec3(0.);L=vec3(0.);
   float mu=dot(d,uSun),g=.76,pR=.0597*(1.+mu*mu),pM=.1194*(1.-g*g)*(1.+mu*mu)/((2.+g*g)*pow(1.+g*g-2.*g*mu,1.5));
   for(int i=0;i<N;i++){vec3 p=o+d*(a+(float(i)+j)*ds);float h=max(length(p)-1.,0.),dR=exp(-h/HR),dM=exp(-h/HM);
     vec3 e=(bR+bO)*dR+bM*1.1*dM,s=sunAt(p);
@@ -24,9 +24,9 @@ float cloud(vec3 n,float lod){float c=textureLod(uCloud,ll(n),lod).r;
 vec3 aurora(vec3 o,vec3 d){vec2 a=sph(o,d,1.052),b=sph(o,d,1.0145);if(a.x>a.y)return vec3(0.);
   float t0=max(a.x,0.),t1=a.y;if(b.x<b.y&&b.x>0.)t1=b.x;if(t1<=t0)return vec3(0.);
   vec3 pole=normalize(vec3(-.17,.985,.04)),ex=normalize(cross(pole,vec3(0.,0.,1.))),ez=cross(ex,pole),L=vec3(0.);
-  const int N=44;float ds=(t1-t0)/float(N),j=ign(gl_FragCoord.xy+17.),hz=sqrt(dot(o,o)-1.);
+  int N=int(44.*uStep+.5);float ds=(t1-t0)/float(N),j=ign(gl_FragCoord.xy+17.),hz=sqrt(dot(o,o)-1.);
   for(int i=0;i<N;i++){vec3 p=o+d*(t0+(float(i)+j)*ds);float r=length(p),h=(r-1.0145)/.0375;vec3 n=p/r;
-    float c=dot(n,pole);if(c<.72||h<0.)continue;float th=acos(c),ph=atan(dot(n,ex),dot(n,ez));
+    float c=dot(n,pole);if(c<.8253||c>.9759||h<0.)continue;float th=acos(c),ph=atan(dot(n,ex),dot(n,ez));
     vec3 q=vec3(cos(ph),sin(ph),0.)*.6;
     float w=.36+.045*fbm(q+vec3(0.,0.,uT*.006))+.012*fbm(q*5.+vec3(0.,0.,uT*.02));
     float s=0.;for(int k=0;k<3;k++){float f=float(k);float x=(th-w-.026*f-.012*fbm(q*3.+f*.37+vec3(0.,0.,uT*.012)))/(.0032+.002*f);s+=exp(-x*x)*(1.-.25*f)*sat(.35+1.6*fbm(q*2.+f*.21+uT*.01));}
@@ -65,7 +65,7 @@ void main(){vec3 d=ray(),o=uRo;vec2 e=sph(o,d,1.),a=sph(o,d,RA);vec3 c=vec3(0.),
   float tc=-dot(o,d);if(tc>0.&&!hit){float rc=length(o+d*tc);
     c+=(vec3(.16,.62,.30)*exp(-pow((rc-1.0150)/.0013,2.))+vec3(.5,.22,.12)*.25*exp(-pow((rc-1.021)/.006,2.)))*.020;
     if(dot(d,uSun)>.9999892)c+=Tr*vec3(1.,.93,.82)*900.;}
-  c+=aurora(o,d)*uLit;c+=glare(d,uSunC);
+  if(uLit>0.)c+=aurora(o,d)*uLit;c+=glare(d,uSunC);
   O=vec4(c,1.);}`);
 
   const chap = (x, h, c) => {

@@ -8,8 +8,8 @@ try {
   await page.evaluate(async ([w, h, ts, vol]) => { const ids = ts.flatMap(t => { const p = U.plan(Number(t)); return [p.a, p.b].filter(Boolean).map(s => s.id); }); U.volScale = vol; await window.UNIVERSE_OFFLINE(w, h, ids); }, [w, h, ts, Number(process.env.VOL || 1)]);
   const files = [];
   for (const t of ts) {
-    const r = await page.evaluate(([t, w, h, n]) => window.UNIVERSE_FRAME(t, w, h, n), [Number(t), w, h, Number(process.env.SUB || 1)]);
-    const f = `${out}.${t}.png`; fs.writeFileSync(f, Buffer.from(r.png.split(',')[1], 'base64')); files.push(f); console.log(t, r.ms + 'ms');
+    const r = await page.evaluate(([t, w, h, n]) => window.UNIVERSE_FRAME(t, w, h, n), [Number(t), w, h, Number(process.env.SUB ?? 1)]);
+    const f = `${out}.${t}.png`; fs.writeFileSync(f, Buffer.from(r.png.split(',')[1], 'base64')); files.push(f); console.log(t, r.ms);
   }
   const cols = Number(process.env.COLS || Math.min(2, files.length));
   if (files.length > 1) execFileSync('python3', ['-c', `
